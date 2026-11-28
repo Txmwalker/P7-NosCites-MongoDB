@@ -1,4 +1,6 @@
 # Source Power BI : les données viennent directement de MongoDB (noscites.listings_paris)
+# Depuis la partie 3, Power BI passe par le routeur mongos du cluster shardé (localhost:27030) :
+# le filtre ville = Paris est envoyé au seul shard de Paris.
 # Power BI : Accueil > Obtenir les données > Script Python. Chaque DataFrame devient une table,
 # relue dans MongoDB à chaque actualisation. Interpréteur : Python 3.12 + pandas + pymongo.
 # Uniquement des colonnes entières ou texte : un Power BI en français lit les décimaux
@@ -6,12 +8,12 @@
 import pandas as pd
 from pymongo import MongoClient
 
-collection = MongoClient("mongodb://localhost:27017")["noscites"]["listings_paris"]
+collection = MongoClient("mongodb://localhost:27030")["noscites"]["listings_paris"]
 
 CHAMPS = ["id", "room_type", "neighbourhood_cleansed", "host_id", "host_is_superhost",
           "instant_bookable", "number_of_reviews", "availability_30", "availability_60", "availability_90"]
 # Filtre ville = Paris : la collection listings_paris contient aussi Lyon depuis la partie 3.
-annonces = pd.DataFrame(list(collection.find({"ville": "Paris"},{"_id": 0, **{c: 1 for c in CHAMPS}})))
+annonces = pd.DataFrame(list(collection.find({"ville": "Paris"}, {"_id": 0, **{c: 1 for c in CHAMPS}})))
 
 annonces = annonces.rename(columns={"neighbourhood_cleansed": "quartier"})
 annonces["type_logement"] = annonces["room_type"].map({

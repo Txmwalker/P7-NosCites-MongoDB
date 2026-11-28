@@ -1,4 +1,5 @@
-﻿# Partie 3 - Étape 2 : démarrage des 3 serveurs du ReplicaSet rs-noscites (simulés en local sur 3 ports)
+﻿# Depuis l'étape 3 (sharding), ces serveurs font partie du cluster : utiliser partie3_cluster_demarrer.ps1 / partie3_cluster_arreter.ps1
+# Partie 3 - Étape 2 : démarrage des 3 serveurs du ReplicaSet rs-noscites (simulés en local sur 3 ports)
 #   Paris   : localhost:27018  (serveur de données, primaire souhaité)
 #   Lyon    : localhost:27019  (serveur de données, secondaire)
 #   Arbitre : localhost:27020  (vote uniquement, aucune donnée ; prévu sur un 3e site)
