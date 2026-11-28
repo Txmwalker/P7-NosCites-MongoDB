@@ -1,0 +1,49 @@
+# NosCités : restaurer et analyser une base MongoDB
+
+Projet 7 du parcours Data Engineer d'OpenClassrooms : « Concevez et analysez une base de données NoSQL ».
+
+NosCités est une association qui surveille les locations de courte durée à Paris et à Lyon. Elle a perdu sa base de données parisienne. Ce projet la restaure dans MongoDB à partir d'une sauvegarde CSV, vérifie que les données sont cohérentes, analyse les annonces et met les résultats à disposition dans un tableau de bord Power BI.
+
+**Présentation du projet : [`Presentation_P7_NosCites.pptx`](Presentation_P7_NosCites.pptx)**
+
+## Outils
+
+- **MongoDB 8.0** : `mongoimport`, `mongosh` et MongoDB Compass
+- **Python** : PyMongo et Polars, pour les analyses
+- **Power BI Desktop** : connecté à MongoDB par une source « Script Python » (pandas + pymongo)
+
+## Contenu du dépôt
+
+| Étape | Fichiers | Rôle |
+|---|---|---|
+| Partie 1 · Import | `import_listings.bat` | Import du CSV avec `mongoimport` (base `noscites`, collection `listings_paris`) |
+| Partie 1 · Vérification | `verifier_import.bat`, `verifier_import.js` | Nombre de documents et unicité des `id` |
+| Partie 1 · Exploration | `partie1_premier_document.js`, `partie1_requetes.js` | Premier document avec ses types BSON, comptages |
+| Partie 2 · Étape 1 | `partie2_requetes.js` | 6 requêtes mongosh (types de logement, hôtes, super hôtes…) |
+| Partie 2 · Étape 2 | `partie2_analyses_polars.py`, `resultats/` | 5 analyses avec PyMongo et Polars, résultats exportés en CSV |
+| Partie 2 · Étape 3 | `NosCites_dashboard.pbix`, `powerbi_source_mongodb.py`, `guide_powerbi.md` | Tableau de bord Power BI connecté à MongoDB |
+| Outil | `lancer_mongosh.bat` | Exécute un script `.js` avec mongosh |
+| Captures | `captures/` | Captures d'écran utilisées dans la présentation |
+
+## Principaux résultats (Paris, collecte de juin 2024)
+
+- **Volume** : 95 885 annonces publiées par 71 979 hôtes. 89 % sont des logements entiers.
+- **Réservation instantanée** : 23,0 % des annonces.
+- **Super hôtes** : 13,9 % des hôtes.
+- **Taux de réservation moyen** : 71 % de mi-juin à mi-juillet, puis environ 50 % les deux mois suivants.
+- **Nombre d'avis** : la médiane est de 3, contre 24 pour les super hôtes et 2 pour les hôtes standards.
+- **Densité** : 910 annonces par km² en moyenne. Elle dépasse 3 000 annonces par km² dans le 3e et le 2e arrondissement.
+- **Quartiers les plus réservés** : Ménilmontant arrive en tête sur les 3 mois. Les quartiers du nord-est de Paris ont les meilleurs taux.
+
+## Reproduire le projet
+
+1. Installer MongoDB, les MongoDB Database Tools et mongosh.
+2. Placer `listings_Paris+(1).csv` dans le dossier du projet, puis lancer `import_listings.bat`.
+   Le fichier n'est pas versionné : il pèse 193 Mo et vient de la plateforme OpenClassrooms. Ses données proviennent d'Inside Airbnb.
+3. Lancer les requêtes mongosh : `mongosh --quiet --file partie2_requetes.js`
+4. Lancer les analyses Python :
+   ```
+   pip install pymongo polars
+   python partie2_analyses_polars.py
+   ```
+5. Pour Power BI, suivre [`guide_powerbi.md`](guide_powerbi.md).

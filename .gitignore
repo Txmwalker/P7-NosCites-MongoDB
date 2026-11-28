@@ -1,0 +1,13 @@
+# Données sources fournies par OpenClassrooms (trop volumineuses pour GitHub : 193 Mo > 100 Mo)
+listings_Paris+(1).csv
+*.csv
+!resultats/*.csv
+
+# Modèle de présentation vierge fourni par OpenClassrooms
+Template_presentation_P7.pptx
+
+# Fichiers temporaires
+~$*
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
