@@ -19,10 +19,18 @@ annonces["type_logement"] = annonces["room_type"].map({
 annonces["categorie_hote"] = annonces["host_is_superhost"].map(
     {"t": "Super hôte", "f": "Hôte standard"}).fillna("Non renseigné")
 annonces["reservable_instantanement"] = annonces["instant_bookable"].map({"t": "Oui", "f": "Non"})
-# jours réservés (non disponibles) sur 3 mois de 30 jours après la collecte (mi-juin -> mi-sept. 2024)
-annonces["jours_reserves_m1"] = 30 - annonces["availability_30"]
-annonces["jours_reserves_m2"] = 30 - (annonces["availability_60"] - annonces["availability_30"])
-annonces["jours_reserves_m3"] = 30 - (annonces["availability_90"] - annonces["availability_60"])
+# Contrôle des disponibilités : une cellule vide ("") devient NaN au lieu de planter, et les cumuls
+# doivent être cohérents (0 <= a30 <= 30, 0 <= a60 - a30 <= 30, 0 <= a90 - a60 <= 30).
+# Les lignes invalides sont marquées dispo_valide = "Non" et exclues des mesures de taux dans Power BI.
+a30, a60, a90 = (pd.to_numeric(annonces[k], errors="coerce")
+                 for k in ["availability_30", "availability_60", "availability_90"])
+valide = a30.between(0, 30) & (a60 - a30).between(0, 30) & (a90 - a60).between(0, 30)
+annonces["dispo_valide"] = valide.map({True: "Oui", False: "Non"})
+# jours indisponibles (réservés ou bloqués par l'hôte) sur 3 mois de 30 jours après la collecte
+# (mi-juin -> mi-sept. 2024). Les noms de colonnes jours_reserves_* sont gardés pour le modèle Power BI.
+annonces["jours_reserves_m1"] = (30 - a30).where(valide, 0).astype(int)
+annonces["jours_reserves_m2"] = (30 - (a60 - a30)).where(valide, 0).astype(int)
+annonces["jours_reserves_m3"] = (30 - (a90 - a60)).where(valide, 0).astype(int)
 annonces = annonces.drop(columns=["room_type", "host_is_superhost", "instant_bookable",
                                   "availability_30", "availability_60", "availability_90"])
 

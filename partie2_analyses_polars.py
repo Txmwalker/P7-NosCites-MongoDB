@@ -27,13 +27,27 @@ CHAMPS = ["id", "room_type", "neighbourhood_cleansed", "host_id", "host_is_super
           "number_of_reviews", "availability_30", "availability_60", "availability_90"]
 # projection : MongoDB ne renvoie que les 9 champs utiles (au lieu de 76)
 docs = collection.find({}, {"_id": 0, **{c: 1 for c in CHAMPS}})
-df = pl.DataFrame(list(docs), infer_schema_length=None)
-print(f"{df.height} annonces chargées depuis MongoDB ({df.width} colonnes)\n")
+df = pl.DataFrame(list(docs), infer_schema_length=None, strict=False)
+print(f"{df.height} annonces chargées depuis MongoDB ({df.width} colonnes)")
+
+# Contrôle des disponibilités avant le calcul (retour du mentor) :
+# - une cellule vide du CSV est importée en "" : le cast la transforme en null au lieu de planter ;
+# - les cumuls doivent être cohérents (0 <= a30 <= 30, a30 <= a60 <= a30 + 30, a60 <= a90 <= a60 + 30),
+#   sinon le taux sortirait de l'intervalle 0-100 %.
+DISPO = ["availability_30", "availability_60", "availability_90"]
+df = df.with_columns([pl.col(k).cast(pl.Int64, strict=False) for k in DISPO])
+a30, a60, a90 = (pl.col(k) for k in DISPO)
+valide = (a30.is_between(0, 30) & (a60 - a30).is_between(0, 30) & (a90 - a60).is_between(0, 30))
+nb_manquants = df.filter(pl.any_horizontal([pl.col(k).is_null() for k in DISPO])).height
+df_dispo = df.filter(valide)
+print(f"Contrôle des disponibilités : {nb_manquants} valeur(s) manquante(s), "
+      f"{df.height - df_dispo.height - nb_manquants} cumul(s) incohérent(s) écartés des taux "
+      f"-> {df_dispo.height} annonces utilisées pour les taux\n")
 
 # Taux de réservation : jours non disponibles / jours de la période.
 # availability_30/60/90 = nb de jours libres dans les 30/60/90 prochains jours
 # (collecte du 11-14 juin 2024) -> on découpe en 3 mois de 30 jours.
-df = df.with_columns(
+df_dispo = df_dispo.with_columns(
     (1 - pl.col("availability_30") / 30).alias("mois_1"),
     (1 - (pl.col("availability_60") - pl.col("availability_30")) / 30).alias("mois_2"),
     (1 - (pl.col("availability_90") - pl.col("availability_60")) / 30).alias("mois_3"),
@@ -50,11 +64,11 @@ def titre(t):
 # --- Requête 1 : taux de réservation moyen par mois par type de logement ----------
 if "1" in SEL:
     titre("1) Taux de réservation moyen (%) par mois et par type de logement")
-    r1 = (df.group_by("room_type")
+    r1 = (df_dispo.group_by("room_type")
             .agg(pl.len().alias("annonces"), *[pl.col(m).mean() for m in MOIS])
             .with_columns(pct(MOIS))
             .sort("annonces", descending=True))
-    tous = df.select(pl.lit("Tous types").alias("room_type"), pl.len().alias("annonces"),
+    tous = df_dispo.select(pl.lit("Tous types").alias("room_type"), pl.len().alias("annonces"),
                      *[pl.col(m).mean() for m in MOIS]).with_columns(pct(MOIS))
     r1 = pl.concat([r1, tous.cast(r1.schema)])
     print("mois_1 = mi-juin -> mi-juillet, mois_2 = -> mi-août, mois_3 = -> mi-septembre 2024")
@@ -130,13 +144,14 @@ if "4" in SEL:
 # --- Requête 5 : quartiers avec le plus fort taux de réservation par mois ----------
 if "5" in SEL:
     titre("5) Quartiers avec le plus fort taux de réservation moyen (%) par mois")
-    r5 = (df.group_by("neighbourhood_cleansed")
+    r5 = (df_dispo.group_by("neighbourhood_cleansed")
             .agg(pl.len().alias("annonces"), *[pl.col(m).mean() for m in MOIS])
-            .with_columns(pct(MOIS))
-            .with_columns(pl.mean_horizontal(MOIS).round(1).alias("moyenne_3_mois"))
-            .sort("mois_1", descending=True))
+            .with_columns(pl.mean_horizontal(MOIS).alias("moyenne_3_mois"))
+            # tri sur les valeurs non arrondies (+ nom en cas d'égalité) : classement stable d'une exécution à l'autre
+            .sort(["mois_1", "neighbourhood_cleansed"], descending=[True, False])
+            .with_columns(pct(MOIS + ["moyenne_3_mois"])))
     print(r5)
     for m in MOIS:
-        top = r5.sort(m, descending=True).head(3)
+        top = r5.sort([m, "neighbourhood_cleansed"], descending=[True, False]).head(3)
         print(f"Top 3 {m} : " + ", ".join(f"{q} ({v} %)" for q, v in zip(top["neighbourhood_cleansed"], top[m])))
     r5.write_csv(OUT / "5_taux_reservation_quartier.csv")

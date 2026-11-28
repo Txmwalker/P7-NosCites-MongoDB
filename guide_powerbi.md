@@ -22,25 +22,26 @@ Clic droit sur la table **annonces** > Nouvelle mesure. Crée une mesure par lig
 ```
 Annonces = COUNTROWS(annonces)
 Hôtes = DISTINCTCOUNT(annonces[host_id])
-Taux juin-juil. = DIVIDE(AVERAGE(annonces[jours_reserves_m1]), 30)
-Taux juil.-août = DIVIDE(AVERAGE(annonces[jours_reserves_m2]), 30)
-Taux août-sept. = DIVIDE(AVERAGE(annonces[jours_reserves_m3]), 30)
+Taux d'indisponibilité juin-juil. = CALCULATE(DIVIDE(AVERAGE(annonces[jours_reserves_m1]), 30), annonces[dispo_valide] = "Oui")
+Taux d'indisponibilité juil.-août = CALCULATE(DIVIDE(AVERAGE(annonces[jours_reserves_m2]), 30), annonces[dispo_valide] = "Oui")
+Taux d'indisponibilité août-sept. = CALCULATE(DIVIDE(AVERAGE(annonces[jours_reserves_m3]), 30), annonces[dispo_valide] = "Oui")
 Médiane avis = MEDIAN(annonces[number_of_reviews])
 Annonces par km² = DIVIDE([Annonces], SUM(quartiers[superficie_ha]) / 100)
 ```
+
+Le taux d'indisponibilité compte les jours non disponibles : une date bloquée par l'hôte n'est pas forcément réservée. `dispo_valide` écarte les lignes dont les disponibilités sont vides ou incohérentes.
 Note : le script n'envoie que des entiers. Un Power BI en français lit les décimaux Python (0.5) comme du texte.
 Si `quartiers[superficie_ha]` arrive en texte, passe-la en « Nombre entier » (vue Table > Outils de colonne).
-```
-```
-Pour les trois mesures « Taux » : sélectionne la mesure, puis Outils de mesure > Format **Pourcentage**, 1 décimale.
+
+Pour les trois mesures « Taux d'indisponibilité » : sélectionne la mesure, puis Outils de mesure > Format **Pourcentage**, 1 décimale.
 
 ## 4. Visuels (une page, titre « NosCités – Locations courte durée à Paris, juin 2024 »)
 | Visuel | Champs |
 |---|---|
-| 4 **cartes** en haut | Annonces · Hôtes · Taux juin-juil. · Médiane avis |
+| 4 **cartes** en haut | Annonces · Hôtes · Taux d'indisponibilité juin-juil. · Médiane avis |
 | **Graphique à barres groupées** « Densité par quartier » | Axe Y : `quartiers[libelle]` · Axe X : Annonces par km² (tri décroissant) |
-| **Histogramme groupé** « Taux de réservation par type et par mois » | Axe X : `type_logement` · Axe Y : les 3 mesures Taux |
-| **Graphique à barres** « Quartiers les plus réservés » | Axe Y : `quartier` · Axe X : Taux juin-juil. (tri décroissant) |
+| **Histogramme groupé** « Taux d'indisponibilité par type et par mois » | Axe X : `type_logement` · Axe Y : les 3 mesures Taux |
+| **Graphique à barres** « Quartiers les plus indisponibles » | Axe Y : `quartier` · Axe X : Taux d'indisponibilité juin-juil. (tri décroissant) |
 | **Histogramme** « Médiane des avis par catégorie d'hôte » | Axe X : `categorie_hote` · Axe Y : Médiane avis |
 | **Segment** | `type_logement` (pour filtrer tout le tableau de bord) |
 

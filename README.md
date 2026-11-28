@@ -19,6 +19,7 @@ NosCités est une association qui surveille les locations de courte durée à Pa
 | Partie 1 · Import | `import_listings.bat` | Import du CSV avec `mongoimport` (base `noscites`, collection `listings_paris`) |
 | Partie 1 · Vérification | `verifier_import.bat`, `verifier_import.js` | Nombre de documents et unicité des `id` |
 | Partie 1 · Exploration | `partie1_premier_document.js`, `partie1_requetes.js` | Premier document avec ses types BSON, comptages |
+| Contrôle qualité | `controle_disponibilites.js` | Vérifie les champs `availability_*` (valeurs vides, cumuls incohérents) |
 | Partie 2 · Étape 1 | `partie2_requetes.js` | 6 requêtes mongosh (types de logement, hôtes, super hôtes…) |
 | Partie 2 · Étape 2 | `partie2_analyses_polars.py`, `resultats/` | 5 analyses avec PyMongo et Polars, résultats exportés en CSV |
 | Partie 2 · Étape 3 | `NosCites_dashboard.pbix`, `powerbi_source_mongodb.py`, `guide_powerbi.md` | Tableau de bord Power BI connecté à MongoDB |
@@ -30,10 +31,12 @@ NosCités est une association qui surveille les locations de courte durée à Pa
 - **Volume** : 95 885 annonces publiées par 71 979 hôtes. 89 % sont des logements entiers.
 - **Réservation instantanée** : 23,0 % des annonces.
 - **Super hôtes** : 13,9 % des hôtes.
-- **Taux de réservation moyen** : 71 % de mi-juin à mi-juillet, puis environ 50 % les deux mois suivants.
+- **Taux d'indisponibilité moyen** : 71 % de mi-juin à mi-juillet, puis environ 50 % les deux mois suivants.
+  Il correspond aux jours non disponibles du calendrier (`availability_30`, `_60`, `_90`). Il sert d'estimation du taux de réservation demandé par la consigne. C'est une estimation haute, car une date bloquée par l'hôte n'est pas forcément réservée.
+  Les valeurs de disponibilité sont contrôlées avant le calcul (`controle_disponibilites.js` et les scripts Python) : les valeurs vides ou dont les cumuls sont incohérents sont écartées, ce qui garantit un taux entre 0 et 100 %.
 - **Nombre d'avis** : la médiane est de 3, contre 24 pour les super hôtes et 2 pour les hôtes standards.
 - **Densité** : 910 annonces par km² en moyenne. Elle dépasse 3 000 annonces par km² dans le 3e et le 2e arrondissement.
-- **Quartiers les plus réservés** : Ménilmontant arrive en tête sur les 3 mois. Les quartiers du nord-est de Paris ont les meilleurs taux.
+- **Quartiers les plus indisponibles** : Ménilmontant arrive en tête sur les 3 mois. Les quartiers du nord-est de Paris ont les meilleurs taux.
 
 ## Reproduire le projet
 
