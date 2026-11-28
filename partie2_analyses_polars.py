@@ -25,8 +25,9 @@ collection = client["noscites"]["listings_paris"]
 
 CHAMPS = ["id", "room_type", "neighbourhood_cleansed", "host_id", "host_is_superhost",
           "number_of_reviews", "availability_30", "availability_60", "availability_90"]
+# filtre ville = Paris : la collection contient aussi Lyon depuis la partie 3
 # projection : MongoDB ne renvoie que les 9 champs utiles (au lieu de 76)
-docs = collection.find({}, {"_id": 0, **{c: 1 for c in CHAMPS}})
+docs = collection.find({"ville": "Paris"},{"_id": 0, **{c: 1 for c in CHAMPS}})
 df = pl.DataFrame(list(docs), infer_schema_length=None, strict=False)
 print(f"{df.height} annonces chargées depuis MongoDB ({df.width} colonnes)")
 

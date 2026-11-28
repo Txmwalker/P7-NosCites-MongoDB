@@ -2,7 +2,9 @@
 // (type renvoyé par le serveur via $type ; textes longs tronqués à 32 caractères pour l'affichage)
 db = db.getSiblingDB("noscites");
 const rows = db.listings_paris.aggregate([
+  { $match: { ville: "Paris" } },                        // la collection contient aussi Lyon depuis la partie 3
   { $limit: 1 },                                         // premier document (ordre naturel)
+  { $unset: "ville" },                                   // champ ajouté en partie 3 : on montre le document importé
   { $project: { kv: { $objectToArray: "$$ROOT" } } },
   { $unwind: "$kv" },
   { $project: { _id: 0, k: "$kv.k", t: { $type: "$kv.v" }, v: "$kv.v" } }

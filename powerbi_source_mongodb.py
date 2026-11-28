@@ -10,7 +10,8 @@ collection = MongoClient("mongodb://localhost:27017")["noscites"]["listings_pari
 
 CHAMPS = ["id", "room_type", "neighbourhood_cleansed", "host_id", "host_is_superhost",
           "instant_bookable", "number_of_reviews", "availability_30", "availability_60", "availability_90"]
-annonces = pd.DataFrame(list(collection.find({}, {"_id": 0, **{c: 1 for c in CHAMPS}})))
+# Filtre ville = Paris : la collection listings_paris contient aussi Lyon depuis la partie 3.
+annonces = pd.DataFrame(list(collection.find({"ville": "Paris"},{"_id": 0, **{c: 1 for c in CHAMPS}})))
 
 annonces = annonces.rename(columns={"neighbourhood_cleansed": "quartier"})
 annonces["type_logement"] = annonces["room_type"].map({

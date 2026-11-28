@@ -23,6 +23,7 @@ NosCités est une association qui surveille les locations de courte durée à Pa
 | Partie 2 · Étape 1 | `partie2_requetes.js` | 6 requêtes mongosh (types de logement, hôtes, super hôtes…) |
 | Partie 2 · Étape 2 | `partie2_analyses_polars.py`, `resultats/` | 5 analyses avec PyMongo et Polars, résultats exportés en CSV |
 | Partie 2 · Étape 3 | `NosCites_dashboard.pbix`, `powerbi_source_mongodb.py`, `guide_powerbi.md` | Tableau de bord Power BI connecté à MongoDB |
+| Partie 3 · Étape 1 | `partie3_1_ville_paris.js`, `import_lyon.bat`, `partie3_2_ville_lyon.js` | Ajout de `ville: "Paris"`, import de Lyon dans la même collection (sans `--drop`), marquage `ville: "Lyon"` et contrôles |
 | Outil | `lancer_mongosh.bat` | Exécute un script `.js` avec mongosh |
 | Captures | `captures/` | Captures d'écran utilisées dans la présentation |
 
@@ -38,6 +39,10 @@ NosCités est une association qui surveille les locations de courte durée à Pa
 - **Densité** : 910 annonces par km² en moyenne. Elle dépasse 3 000 annonces par km² dans le 3e et le 2e arrondissement.
 - **Quartiers les plus indisponibles** : Ménilmontant arrive en tête sur les 3 mois. Les quartiers du nord-est de Paris ont les meilleurs taux.
 
+## Partie 3 : base multi-sites (Paris + Lyon)
+
+La collection `noscites.listings_paris` contient maintenant **105 858 annonces** : 95 885 à Paris et 9 973 à Lyon. Le champ `ville` permet de les distinguer. Les scripts des parties 1 et 2 et la source Power BI filtrent sur `{ ville: "Paris" }`, donc leurs résultats ne changent pas.
+
 ## Reproduire le projet
 
 1. Installer MongoDB, les MongoDB Database Tools et mongosh.
@@ -50,3 +55,9 @@ NosCités est une association qui surveille les locations de courte durée à Pa
    python partie2_analyses_polars.py
    ```
 5. Pour Power BI, suivre [`guide_powerbi.md`](guide_powerbi.md).
+6. Pour la partie 3, placer `listings_Lyon+(1).csv` dans le dossier, puis :
+   ```
+   mongosh --quiet --file partie3_1_ville_paris.js
+   import_lyon.bat
+   ```
+   `import_lyon.bat` importe Lyon sans `--drop`, puis lance `partie3_2_ville_lyon.js`.
